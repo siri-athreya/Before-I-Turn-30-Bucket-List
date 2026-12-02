@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5e8dc">
+  <title>Before I Turn 30 — A life in the making</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="grain"></div>
+  <header class="nav wrap">
+    <a class="logo" href="/">b<span>·</span>30</a>
+    <span class="nav-note">A LITTLE REMINDER TO LIVE ✷</span>
+    <a href="#addDream" class="nav-link">Add a dream <span>↗</span></a>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="kicker"><span class="spark">✳</span> THE NOT-SO-LITTLE BUCKET LIST</p>
+        <h1>Before I turn <em>30.</em></h1>
+        <p class="hero-text">A collection of places to go, things to try, people to meet and versions of myself I haven't met yet.</p>
+        <a class="scroll-link" href="#myList">SCROLL TO THE GOOD STUFF <span>↓</span></a>
+      </div>
+      <div class="hero-art">
+        <div class="sun-disc"></div>
+        <div class="art-note note-one">do it<br>for the plot ✷</div>
+        <div class="art-note note-two">life is<br>happening!</div>
+        <div class="flower">✿</div>
+        <div class="art-caption">VOL. 01 &nbsp; / &nbsp; THE DREAM YEARS</div>
+      </div>
+    </section>
+
+    <section class="stats-strip">
+      <div><strong>{{ total }}</strong><span>DREAMS WRITTEN</span></div>
+      <div><strong>{{ done }}</strong><span>ALREADY LIVED</span></div>
+      <div><strong>{{ remaining }}</strong><span>STILL TO COME</span></div>
+      <div class="progress-stat"><div class="progress-top"><span>THE PLOT SO FAR</span><b>{{ progress }}%</b></div><div class="progress-track"><i style="width:{{ progress }}%"></i></div></div>
+    </section>
+
+    <section class="list-section" id="myList">
+      <div class="section-heading">
+        <div><p class="kicker">A LIFE I'M BUILDING</p><h2>The dream list<span>.</span></h2></div>
+        <button class="add-cta" onclick="document.getElementById('addDream').scrollIntoView({behavior:'smooth'})">+ Add a dream</button>
+      </div>
+
+      <form class="filters" method="get" action="/">
+        <label class="search-box">⌕ <input name="q" value="{{ search }}" placeholder="Search your dreams..."></label>
+        <select name="category" aria-label="Filter category">
+          <option value="">All categories</option>
+          {% for cat in ['Travel','Adventure','Personal Growth','Career','Creative','Relationships','Food','Life'] %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+          {% for cat in categories %}
+            {% if cat not in ['Travel','Adventure','Personal Growth','Career','Creative','Relationships','Food','Life'] %}
+            <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+        <select name="status" aria-label="Filter status">
+          <option value="all" {% if status == 'all' %}selected{% endif %}>Everything</option>
+          <option value="todo" {% if status == 'todo' %}selected{% endif %}>Still dreaming</option>
+          <option value="done" {% if status == 'done' %}selected{% endif %}>Already lived</option>
+        </select>
+        <button class="filter-btn">Filter ↗</button>
+      </form>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}{% endif %}
+      {% endwith %}
+
+      {% if goals %}
+      <div class="dream-grid">
+        {% for goal in goals %}
+        <article class="dream-card {% if goal.completed %}completed{% endif %}">
+          <div class="card-image {% if not goal.image_url %}no-image{% endif %}" {% if goal.image_url %}style="background-image:url('{{ goal.image_url|e }}')"{% endif %}>
+            {% if not goal.image_url %}
+              <span class="image-symbol">{% if goal.category == 'Travel' %}✈{% elif goal.category == 'Adventure' %}✷{% elif goal.category == 'Creative' %}✎{% elif goal.category == 'Career' %}↗{% elif goal.category == 'Food' %}♡{% else %}✿{% endif %}</span>
+            {% endif %}
+            <span class="category-tag">{{ goal.category }}</span>
+            {% if goal.completed %}<span class="done-stamp">DID THAT ✓</span>{% endif %}
+          </div>
+          <div class="card-content">
+            <h3>{{ goal.title }}</h3>
+            {% if goal.description %}<p>{{ goal.description }}</p>{% else %}<p class="placeholder-copy">A little dream worth making room for.</p>{% endif %}
+            <div class="card-footer">
+              <span>{% if goal.target_date %}♡ {{ goal.target_date }}{% else %}♡ Someday, soon{% endif %}</span>
+              <div class="card-actions">
+                <button class="mini-action edit-trigger" type="button" title="Edit dream"
+                  data-id="{{ goal.id }}" data-title="{{ goal.title|e }}" data-category="{{ goal.category|e }}"
+                  data-description="{{ goal.description|e }}" data-date="{{ goal.target_date|e }}"
+                  data-image="{{ goal.image_url|e }}">✎</button>
+                <form method="post" action="{{ url_for('toggle_goal', goal_id=goal.id) }}"><button class="mini-action check-action" title="Mark complete">{% if goal.completed %}↶{% else %}✓{% endif %}</button></form>
+                <form method="post" action="{{ url_for('delete_goal', goal_id=goal.id) }}" onsubmit="return confirm('Remove this dream from your list?')"><button class="mini-action delete-action" title="Delete">×</button></form>
+              </div>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><span>✿</span><h3>Your next chapter is blank.</h3><p>Add the first thing you want to do before 30.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="add-section" id="addDream">
+      <div class="add-intro"><p class="kicker">MAKE IT HAPPEN</p><h2>Put it out<br>into the <em>universe.</em></h2><p>Big dream, tiny dream, slightly unhinged dream. It belongs here.</p><div class="scribble">you've got this ↗</div></div>
+      <form class="dream-form" method="post" action="{{ url_for('add_goal') }}">
+        <label>WHAT'S THE DREAM? <input name="title" required maxlength="90" placeholder="e.g. See the northern lights"></label>
+        <div class="form-row">
+          <label>THE VIBE
+            <select name="category">
+              <option>Travel</option><option>Adventure</option><option>Personal Growth</option><option>Career</option><option>Creative</option><option>Relationships</option><option>Food</option><option selected>Life</option>
+            </select>
+          </label>
+          <label>WHEN? <input type="date" name="target_date"></label>
+        </div>
+        <label>THE DETAILS <textarea name="description" rows="3" maxlength="260" placeholder="Why does this one matter to you?"></textarea></label>
+        <label>PHOTO INSPIRATION <input name="image_url" type="url" placeholder="Optional image URL (https://...)"></label>
+        <button class="submit-btn">Add to my life list <span>↗</span></button>
+        <small class="form-footnote">No pressure. No timeline police. Just your life, your list.</small>
+      </form>
+    </section>
+    <footer><span>BEFORE I TURN 30 <b>✳</b> MADE FOR THE PLOT</span><span>THERE'S STILL SO MUCH LIFE TO LIVE.</span></footer>
+  </main>
+
+  <dialog id="editDialog">
+    <form method="post" id="editForm">
+      <p class="kicker">A LITTLE UPDATE</p><h2>Edit this dream</h2>
+      <label>WHAT'S THE DREAM? <input name="title" id="editTitle" required maxlength="90"></label>
+      <label>THE VIBE <select name="category" id="editCategory">
+        <option>Travel</option><option>Adventure</option><option>Personal Growth</option><option>Career</option><option>Creative</option><option>Relationships</option><option>Food</option><option>Life</option>
+      </select></label>
+      <label>THE DETAILS <textarea name="description" id="editDescription" rows="3" maxlength="260"></textarea></label>
+      <label>WHEN? <input type="date" name="target_date" id="editDate"></label>
+      <label>PHOTO URL <input type="url" name="image_url" id="editImage"></label>
+      <div class="dialog-buttons"><button type="button" class="cancel-btn" id="closeDialog">Cancel</button><button class="submit-btn">Save changes ↗</button></div>
+    </form>
+  </dialog>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
